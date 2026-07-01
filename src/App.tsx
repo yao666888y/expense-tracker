@@ -1,25 +1,28 @@
+/**
+ * 应用根组件
+ * 整合路由、认证守卫、数据加载
+ */
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Header } from './components/Layout/Header';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Dashboard } from './pages/Dashboard';
 import { Products } from './pages/Products';
 import { Calendar } from './pages/Calendar';
 import { Savings } from './pages/Savings';
+import { ProtectedRoute } from './components/Auth/ProtectedRoute';
+import { useAuthStore } from './store/authStore';
+import { useDataStore } from './store/dataStore';
 
-// 主应用布局组件 - 支持移动端响应式
+/**
+ * 主应用布局组件
+ * 包含侧边栏、头部导航和主内容区
+ */
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // 切换侧边栏显示状态
-  const toggleSidebar = () => {
-    setSidebarOpen(!sidebarOpen);
-  };
-
-  // 关闭侧边栏（移动端点击遮罩时）
-  const closeSidebar = () => {
-    setSidebarOpen(false);
-  };
+  const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
+  const closeSidebar = () => setSidebarOpen(false);
 
   return (
     <div className="flex h-screen overflow-hidden relative">
@@ -38,13 +41,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
         />
       )}
 
-      {/* 侧边栏 - 桌面端固定显示，移动端抽屉式 */}
-      <Sidebar
-        isOpen={sidebarOpen}
-        onClose={closeSidebar}
-      />
-
-      {/* 主内容区域 */}
+      <Sidebar isOpen={sidebarOpen} onClose={closeSidebar} />
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header onToggleSidebar={toggleSidebar} />
         <main className="flex-1 overflow-auto">
@@ -55,17 +52,46 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
+/**
+ * 数据加载器
+ * 登录后自动从后端加载用户数据
+ */
+const DataLoader = ({ children }: { children: React.ReactNode }) => {
+  const { user } = useAuthStore();
+  const { fetchAllData } = useDataStore();
+
+  useEffect(() => {
+    if (user) {
+      fetchAllData();
+    }
+  }, [user, fetchAllData]);
+
+  return <>{children}</>;
+};
+
 function App() {
   return (
     <Router>
-      <AppLayout>
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/products" element={<Products />} />
-          <Route path="/calendar" element={<Calendar />} />
-          <Route path="/savings" element={<Savings />} />
-        </Routes>
-      </AppLayout>
+      <Routes>
+        {/* 所有需要认证的路由 */}
+        <Route
+          path="/*"
+          element={
+            <ProtectedRoute>
+              <DataLoader>
+                <AppLayout>
+                  <Routes>
+                    <Route path="/" element={<Dashboard />} />
+                    <Route path="/products" element={<Products />} />
+                    <Route path="/calendar" element={<Calendar />} />
+                    <Route path="/savings" element={<Savings />} />
+                  </Routes>
+                </AppLayout>
+              </DataLoader>
+            </ProtectedRoute>
+          }
+        />
+      </Routes>
     </Router>
   );
 }

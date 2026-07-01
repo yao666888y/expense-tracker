@@ -30,6 +30,16 @@ dist-ssr
 output/
 expense_data.json
 
+# Python 缓存
+__pycache__/
+*.pyc
+
+# SQLite 数据库文件（包含用户数据，不要提交）
+*.db
+
+# Vite 构建缓存
+.vite/
+
 # IDE
 .vs/
 node_modules

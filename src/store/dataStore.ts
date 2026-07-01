@@ -1,49 +1,40 @@
+/**
+ * 数据状态管理 Store
+ * 所有数据通过 API 从后端数据库获取，替代原来的 localStorage
+ * 每个用户的数据完全隔离
+ */
 import { create } from 'zustand';
-import { analysisResult, expenseRecords, analyzeExpenseData, DEFAULT_CATEGORIES } from '../data/expenseData';
+import { analyzeExpenseData, DEFAULT_CATEGORIES } from '../data/expenseData';
 import type { AnalysisResult, ExpenseRecord } from '../data/expenseData';
+import {
+  getExpenses,
+  createExpense,
+  updateExpense,
+  deleteExpense,
+  getCategories,
+  addCategory,
+  deleteCategory,
+  getBudget,
+  updateBudget,
+  getSavingsGoals,
+  createSavingsGoal,
+  updateSavingsGoal,
+  deleteSavingsGoal,
+  getSavingsRecords,
+  createSavingsRecord,
+  deleteSavingsRecord,
+  type SavingsGoal as ApiSavingsGoal,
+  type SavingsRecord as ApiSavingsRecord,
+} from '../api/client';
 
-// localStorage 存储键名
-const STORAGE_KEY_RECORDS = 'expense_records';
-const STORAGE_KEY_CATEGORIES = 'expense_categories';
-const STORAGE_KEY_BUDGET_TOTAL = 'expense_budget_total';
-const STORAGE_KEY_BUDGET_CATEGORIES = 'expense_budget_categories';
-const STORAGE_KEY_SAVINGS_GOALS = 'savings_goals';
-const STORAGE_KEY_SAVINGS_RECORDS = 'savings_records';
-
-// 从 localStorage 读取数据
-const loadFromStorage = <T>(key: string, defaultValue: T): T => {
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored) {
-      return JSON.parse(stored);
-    }
-  } catch (e) {
-    console.error('读取 localStorage 失败:', e);
-  }
-  return defaultValue;
-};
-
-// 保存数据到 localStorage
-const saveToStorage = <T>(key: string, value: T): void => {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (e) {
-    console.error('保存 localStorage 失败:', e);
-  }
-};
-
-// 初始化时从 localStorage 读取数据，如果没有则使用默认数据
-const initialRecords = loadFromStorage<ExpenseRecord[]>(STORAGE_KEY_RECORDS, expenseRecords);
-const initialCategories = loadFromStorage<string[]>(STORAGE_KEY_CATEGORIES, [...DEFAULT_CATEGORIES]);
-const initialAnalysis = analyzeExpenseData(initialRecords);
-// 预算数据初始化
-const initialBudgetTotal = loadFromStorage<number>(STORAGE_KEY_BUDGET_TOTAL, 2000);
-const initialBudgetCategories = loadFromStorage<Record<string, number>>(STORAGE_KEY_BUDGET_CATEGORIES, {});
+// ============================================================
+// 本地类型定义（保持与原来兼容）
+// ============================================================
 
 // 存钱目标类型
 export interface SavingsGoal {
   id: string; // 唯一ID
-  name: string; // 目标名称，如"暑假旅游"
+  name: string; // 目标名称
   targetAmount: number; // 目标金额
   icon: string; // 图标emoji
   color: string; // 主题色
@@ -68,80 +59,7 @@ export interface GoalProgress {
   todaySaved: number; // 今天存了多少
 }
 
-// 默认存钱目标示例
-const DEFAULT_SAVINGS_GOALS: SavingsGoal[] = [
-  { id: 'goal_1', name: '暑假旅游', targetAmount: 3000, icon: '✈️', color: '#3b82f6', createdAt: '2024-06-01' },
-  { id: 'goal_2', name: '新耳机', targetAmount: 800, icon: '🎧', color: '#8b5cf6', createdAt: '2024-06-05' },
-  { id: 'goal_3', name: '生日礼物', targetAmount: 500, icon: '🎁', color: '#ec4899', createdAt: '2024-06-10' },
-];
-
-// 默认存钱记录示例
-const DEFAULT_SAVINGS_RECORDS: SavingsRecord[] = [
-  { id: 'sr_1', date: '2024-06-01', amount: 200, goalId: 'goal_1', note: '兼职收入' },
-  { id: 'sr_2', date: '2024-06-08', amount: 350, goalId: 'goal_1', note: '省下的生活费' },
-  { id: 'sr_3', date: '2024-06-15', amount: 150, goalId: 'goal_1', note: '红包' },
-  { id: 'sr_4', date: '2024-06-05', amount: 100, goalId: 'goal_2', note: '省下的外卖钱' },
-  { id: 'sr_5', date: '2024-06-12', amount: 200, goalId: 'goal_2', note: '兼职' },
-  { id: 'sr_6', date: '2024-06-10', amount: 150, goalId: 'goal_3', note: '零花钱' },
-  { id: 'sr_7', date: '2024-06-18', amount: 100, goalId: 'goal_3', note: '省下的奶茶钱' },
-];
-
-// 存钱数据初始化
-const initialSavingsGoals = loadFromStorage<SavingsGoal[]>(STORAGE_KEY_SAVINGS_GOALS, DEFAULT_SAVINGS_GOALS);
-const initialSavingsRecords = loadFromStorage<SavingsRecord[]>(STORAGE_KEY_SAVINGS_RECORDS, DEFAULT_SAVINGS_RECORDS);
-
-// 数据存储接口
-interface DataStore {
-  analysis: AnalysisResult; // 分析结果
-  records: ExpenseRecord[]; // 消费记录
-  categories: string[]; // 消费类型列表
-  selectedCategory: string | null; // 选中的消费类型
-  isLoading: boolean; // 加载状态
-
-  // 预算相关
-  budgetTotal: number; // 月度总预算
-  budgetCategories: Record<string, number>; // 各类型分类预算 { 餐饮: 800, 交通: 200, ... }
-  setBudgetTotal: (amount: number) => void; // 设置月度总预算
-  setCategoryBudget: (category: string, amount: number) => void; // 设置某类型的预算
-  removeCategoryBudget: (category: string) => void; // 删除某类型的预算
-  getBudgetUsage: () => BudgetUsageResult; // 获取预算使用情况
-
-  // 存钱目标相关
-  savingsGoals: SavingsGoal[]; // 存钱目标列表
-  savingsRecords: SavingsRecord[]; // 存钱记录列表
-  addSavingsGoal: (goal: Omit<SavingsGoal, 'id' | 'createdAt'>) => void; // 添加存钱目标
-  removeSavingsGoal: (goalId: string) => void; // 删除存钱目标
-  updateSavingsGoal: (goalId: string, updates: Partial<SavingsGoal>) => void; // 更新目标
-  addSavingsRecord: (record: Omit<SavingsRecord, 'id'>) => void; // 添加存钱记录（今日存钱）
-  removeSavingsRecord: (recordId: string) => void; // 删除存钱记录
-  getGoalProgress: (goalId: string) => GoalProgress; // 获取某个目标的进度
-
-  // 设置选中的消费类型
-  setSelectedCategory: (category: string | null) => void;
-
-  // 加载新的消费数据
-  loadData: (newRecords: ExpenseRecord[]) => void;
-
-  // 添加消费类型
-  addCategory: (category: string) => void;
-
-  // 删除消费类型
-  removeCategory: (category: string) => void;
-
-  // 添加消费记录
-  addExpenseRecord: (record: Omit<ExpenseRecord, 'id'>) => void;
-
-  // 删除消费记录
-  removeExpenseRecord: (id: string) => void;
-
-  // 更新消费记录
-  updateExpenseRecord: (id: string, record: Partial<ExpenseRecord>) => void;
-
-  // 重置所有数据为默认值
-  resetData: () => void;
-}
-
-// 预算使用情况返回结果
+// 预算使用返回结果
 export interface BudgetUsageResult {
   totalBudget: number; // 总预算
   totalSpent: number; // 已花费总额
@@ -157,45 +75,182 @@ export interface BudgetUsageResult {
   }>;
 }
 
+// ============================================================
+// Store 接口定义
+// ============================================================
+
+interface DataStore {
+  analysis: AnalysisResult; // 分析结果
+  records: ExpenseRecord[]; // 消费记录（本地格式）
+  categories: string[]; // 消费类型列表
+  selectedCategory: string | null; // 选中的消费类型
+  isLoading: boolean; // 数据加载状态
+
+  // 预算相关
+  budgetTotal: number; // 月度总预算
+  budgetCategories: Record<string, number>; // 各类型预算
+  setBudgetTotal: (amount: number) => Promise<void>; // 设置月度总预算
+  setCategoryBudget: (category: string, amount: number) => Promise<void>; // 设置某类型预算
+  removeCategoryBudget: (category: string) => Promise<void>; // 删除某类型的预算
+  getBudgetUsage: () => BudgetUsageResult; // 获取预算使用情况
+
+  // 存钱目标相关
+  savingsGoals: SavingsGoal[]; // 存钱目标列表
+  savingsRecords: SavingsRecord[]; // 存钱记录列表
+  addSavingsGoal: (goal: Omit<SavingsGoal, 'id' | 'createdAt'>) => Promise<void>; // 添加存钱目标
+  removeSavingsGoal: (goalId: string) => Promise<void>; // 删除存钱目标
+  updateSavingsGoal: (goalId: string, updates: Partial<SavingsGoal>) => Promise<void>; // 更新目标
+  addSavingsRecord: (record: Omit<SavingsRecord, 'id'>) => Promise<void>; // 添加存钱记录
+  removeSavingsRecord: (recordId: string) => Promise<void>; // 删除存钱记录
+  getGoalProgress: (goalId: string) => GoalProgress; // 获取某个目标的进度
+
+  // 设置选中的消费类型
+  setSelectedCategory: (category: string | null) => void;
+
+  // 加载用户所有数据（登录后调用）
+  fetchAllData: () => Promise<void>;
+
+  // 添加消费类型
+  addCategory: (category: string) => Promise<void>;
+
+  // 删除消费类型
+  removeCategory: (category: string) => Promise<void>;
+
+  // 添加消费记录
+  addExpenseRecord: (record: Omit<ExpenseRecord, 'id'>) => Promise<void>;
+
+  // 删除消费记录
+  removeExpenseRecord: (id: string) => Promise<void>;
+
+  // 更新消费记录
+  updateExpenseRecord: (id: string, record: Partial<ExpenseRecord>) => Promise<void>;
+
+  // 重置所有数据（登出时调用）
+  resetData: () => void;
+}
+
+/**
+ * 将后端 API 返回的存钱目标转为本地格式
+ */
+const mapApiGoal = (g: ApiSavingsGoal): SavingsGoal => ({
+  id: g.id,
+  name: g.name,
+  targetAmount: g.target_amount,
+  icon: g.icon,
+  color: g.color,
+  createdAt: g.created_at,
+});
+
+/**
+ * 将后端 API 返回的存钱记录转为本地格式
+ */
+const mapApiRecord = (r: ApiSavingsRecord): SavingsRecord => ({
+  id: r.id,
+  date: r.date,
+  amount: r.amount,
+  goalId: r.goal_id,
+  note: r.note || '',
+});
+
 export const useDataStore = create<DataStore>((set, get) => ({
-  analysis: initialAnalysis,
-  records: initialRecords,
-  categories: initialCategories,
+  // 初始状态：空数据
+  analysis: analyzeExpenseData([]),
+  records: [],
+  categories: [...DEFAULT_CATEGORIES],
   selectedCategory: null,
   isLoading: false,
 
-  // 预算状态初始化
-  budgetTotal: initialBudgetTotal,
-  budgetCategories: initialBudgetCategories,
+  // 预算初始状态
+  budgetTotal: 2000,
+  budgetCategories: {},
 
-  // 存钱目标状态初始化
-  savingsGoals: initialSavingsGoals,
-  savingsRecords: initialSavingsRecords,
+  // 存钱目标初始状态
+  savingsGoals: [],
+  savingsRecords: [],
 
-  // 设置月度总预算
-  setBudgetTotal: (amount) => {
-    saveToStorage(STORAGE_KEY_BUDGET_TOTAL, amount);
-    set({ budgetTotal: amount });
+  /**
+   * 从后端加载用户所有数据
+   * 登录成功后调用，一次性获取消费记录、预算、目标等
+   */
+  fetchAllData: async () => {
+    set({ isLoading: true });
+    try {
+      // 并行请求所有数据
+      const [expenses, categories, budget, goals, records] = await Promise.all([
+        getExpenses(),
+        getCategories(),
+        getBudget(),
+        getSavingsGoals(),
+        getSavingsRecords(),
+      ]);
+
+      // 转换数据格式
+      const localRecords: ExpenseRecord[] = expenses.map((e) => ({
+        id: e.id,
+        date: e.date,
+        category: e.category,
+        amount: e.amount,
+        description: e.description || '',
+        paymentMethod: e.payment_method || undefined,
+      }));
+
+      // 获取自定义类型列表
+      const customCats = categories.map((c) => c.category_name);
+      // 合并默认类型和自定义类型，去重
+      const allCats = [...new Set([...DEFAULT_CATEGORIES, ...customCats])];
+
+      set({
+        records: localRecords,
+        analysis: analyzeExpenseData(localRecords),
+        categories: allCats,
+        budgetTotal: budget.total_budget,
+        budgetCategories: budget.category_budgets,
+        savingsGoals: goals.map(mapApiGoal),
+        savingsRecords: records.map(mapApiRecord),
+        isLoading: false,
+      });
+    } catch (error) {
+      console.error('加载数据失败:', error);
+      set({ isLoading: false });
+    }
   },
 
-  // 设置某类型的分类预算
-  setCategoryBudget: (category, amount) => {
+  // ============================================================
+  // 预算相关方法
+  // ============================================================
+
+  setBudgetTotal: async (amount: number) => {
+    try {
+      await updateBudget({ total_budget: amount });
+      set({ budgetTotal: amount });
+    } catch (error) {
+      console.error('更新总预算失败:', error);
+    }
+  },
+
+  setCategoryBudget: async (category: string, amount: number) => {
     const { budgetCategories } = get();
     const newCategories = { ...budgetCategories, [category]: amount };
-    saveToStorage(STORAGE_KEY_BUDGET_CATEGORIES, newCategories);
-    set({ budgetCategories: newCategories });
+    try {
+      await updateBudget({ category_budgets: newCategories });
+      set({ budgetCategories: newCategories });
+    } catch (error) {
+      console.error('更新分类预算失败:', error);
+    }
   },
 
-  // 删除某类型的预算设置
-  removeCategoryBudget: (category) => {
+  removeCategoryBudget: async (category: string) => {
     const { budgetCategories } = get();
     const newCategories = { ...budgetCategories };
     delete newCategories[category];
-    saveToStorage(STORAGE_KEY_BUDGET_CATEGORIES, newCategories);
-    set({ budgetCategories: newCategories });
+    try {
+      await updateBudget({ category_budgets: newCategories });
+      set({ budgetCategories: newCategories });
+    } catch (error) {
+      console.error('删除分类预算失败:', error);
+    }
   },
 
-  // 获取预算使用情况（实时计算）
   getBudgetUsage: () => {
     const { analysis, budgetTotal, budgetCategories, categories } = get();
     const totalSpent = analysis.summary.total_expense;
@@ -228,61 +283,85 @@ export const useDataStore = create<DataStore>((set, get) => ({
     };
   },
 
-  // 添加存钱目标
-  addSavingsGoal: (goal) => {
-    const { savingsGoals } = get();
-    const newGoal: SavingsGoal = {
-      ...goal,
-      id: `goal_${Date.now()}`,
-      createdAt: new Date().toISOString().split('T')[0],
-    };
-    const newGoals = [...savingsGoals, newGoal];
-    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
-    set({ savingsGoals: newGoals });
+  // ============================================================
+  // 存钱目标相关方法
+  // ============================================================
+
+  addSavingsGoal: async (goal) => {
+    try {
+      const newGoal = await createSavingsGoal({
+        name: goal.name,
+        target_amount: goal.targetAmount,
+        icon: goal.icon,
+        color: goal.color,
+      });
+      const { savingsGoals } = get();
+      set({ savingsGoals: [...savingsGoals, mapApiGoal(newGoal)] });
+    } catch (error) {
+      console.error('创建存钱目标失败:', error);
+    }
   },
 
-  // 删除存钱目标（同时删除关联的存钱记录）
-  removeSavingsGoal: (goalId) => {
-    const { savingsGoals, savingsRecords } = get();
-    const newGoals = savingsGoals.filter((g) => g.id !== goalId);
-    const newRecords = savingsRecords.filter((r) => r.goalId !== goalId);
-    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
-    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
-    set({ savingsGoals: newGoals, savingsRecords: newRecords });
+  removeSavingsGoal: async (goalId: string) => {
+    try {
+      await deleteSavingsGoal(goalId);
+      const { savingsGoals, savingsRecords } = get();
+      set({
+        savingsGoals: savingsGoals.filter((g) => g.id !== goalId),
+        savingsRecords: savingsRecords.filter((r) => r.goalId !== goalId),
+      });
+    } catch (error) {
+      console.error('删除存钱目标失败:', error);
+    }
   },
 
-  // 更新存钱目标
-  updateSavingsGoal: (goalId, updates) => {
-    const { savingsGoals } = get();
-    const newGoals = savingsGoals.map((g) =>
-      g.id === goalId ? { ...g, ...updates } : g,
-    );
-    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
-    set({ savingsGoals: newGoals });
+  updateSavingsGoal: async (goalId: string, updates: Partial<SavingsGoal>) => {
+    try {
+      const apiUpdates: Record<string, unknown> = {};
+      if (updates.name !== undefined) apiUpdates.name = updates.name;
+      if (updates.targetAmount !== undefined) apiUpdates.target_amount = updates.targetAmount;
+      if (updates.icon !== undefined) apiUpdates.icon = updates.icon;
+      if (updates.color !== undefined) apiUpdates.color = updates.color;
+
+      await updateSavingsGoal(goalId, apiUpdates as Record<string, string | number>);
+
+      const { savingsGoals } = get();
+      set({
+        savingsGoals: savingsGoals.map((g) =>
+          g.id === goalId ? { ...g, ...updates } : g,
+        ),
+      });
+    } catch (error) {
+      console.error('更新存钱目标失败:', error);
+    }
   },
 
-  // 添加存钱记录（存入一笔钱到某个目标）
-  addSavingsRecord: (record) => {
-    const { savingsRecords } = get();
-    const newRecord: SavingsRecord = {
-      ...record,
-      id: `sr_${Date.now()}`,
-    };
-    const newRecords = [...savingsRecords, newRecord];
-    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
-    set({ savingsRecords: newRecords });
+  addSavingsRecord: async (record) => {
+    try {
+      const newRecord = await createSavingsRecord({
+        date: record.date,
+        amount: record.amount,
+        goal_id: record.goalId,
+        note: record.note,
+      });
+      const { savingsRecords } = get();
+      set({ savingsRecords: [...savingsRecords, mapApiRecord(newRecord)] });
+    } catch (error) {
+      console.error('添加存钱记录失败:', error);
+    }
   },
 
-  // 删除存钱记录
-  removeSavingsRecord: (recordId) => {
-    const { savingsRecords } = get();
-    const newRecords = savingsRecords.filter((r) => r.id !== recordId);
-    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
-    set({ savingsRecords: newRecords });
+  removeSavingsRecord: async (recordId: string) => {
+    try {
+      await deleteSavingsRecord(recordId);
+      const { savingsRecords } = get();
+      set({ savingsRecords: savingsRecords.filter((r) => r.id !== recordId) });
+    } catch (error) {
+      console.error('删除存钱记录失败:', error);
+    }
   },
 
-  // 获取某个目标的进度
-  getGoalProgress: (goalId) => {
+  getGoalProgress: (goalId: string) => {
     const { savingsGoals, savingsRecords } = get();
     const goal = savingsGoals.find((g) => g.id === goalId);
     if (!goal) return { saved: 0, target: 0, percent: 0, remaining: 0, todaySaved: 0 };
@@ -303,97 +382,130 @@ export const useDataStore = create<DataStore>((set, get) => ({
     };
   },
 
-  setSelectedCategory: (category) => set({ selectedCategory: category }),
+  // ============================================================
+  // 消费类型相关方法
+  // ============================================================
 
-  loadData: (newRecords) => {
-    saveToStorage(STORAGE_KEY_RECORDS, newRecords);
-    set({
-      records: newRecords,
-      analysis: analyzeExpenseData(newRecords)
-    });
+  setSelectedCategory: (category: string | null) => {
+    set({ selectedCategory: category });
   },
 
-  // 添加新的消费类型
-  addCategory: (category) => {
+  addCategory: async (category: string) => {
     const { categories } = get();
     if (!categories.includes(category)) {
-      const newCategories = [...categories, category];
-      saveToStorage(STORAGE_KEY_CATEGORIES, newCategories);
-      set({ categories: newCategories });
+      try {
+        await addCategory(category);
+        set({ categories: [...categories, category] });
+      } catch (error) {
+        console.error('添加消费类型失败:', error);
+      }
     }
   },
 
-  // 删除消费类型
-  removeCategory: (category) => {
+  removeCategory: async (category: string) => {
     const { categories, selectedCategory } = get();
-    const newCategories = categories.filter(c => c !== category);
-    saveToStorage(STORAGE_KEY_CATEGORIES, newCategories);
-    set({
-      categories: newCategories,
-      selectedCategory: selectedCategory === category ? null : selectedCategory
-    });
+    if (categories.includes(category)) {
+      try {
+        // 需要先找到该类别在数据库中的ID
+        const cats = await getCategories();
+        const target = cats.find((c) => c.category_name === category);
+        if (target) {
+          await deleteCategory(target.id);
+        }
+        set({
+          categories: categories.filter((c) => c !== category),
+          selectedCategory: selectedCategory === category ? null : selectedCategory,
+        });
+      } catch (error) {
+        console.error('删除消费类型失败:', error);
+      }
+    }
   },
 
-  // 添加新的消费记录
-  addExpenseRecord: (record) => {
-    const { records } = get();
-    const newRecord: ExpenseRecord = {
-      ...record,
-      id: Date.now().toString(),
-    };
-    const newRecords = [...records, newRecord];
-    saveToStorage(STORAGE_KEY_RECORDS, newRecords);
-    set({
-      records: newRecords,
-      analysis: analyzeExpenseData(newRecords)
-    });
+  // ============================================================
+  // 消费记录相关方法
+  // ============================================================
+
+  addExpenseRecord: async (record) => {
+    try {
+      const newRecord = await createExpense({
+        date: record.date,
+        category: record.category,
+        amount: record.amount,
+        description: record.description,
+        payment_method: record.paymentMethod,
+      });
+
+      const localRecord: ExpenseRecord = {
+        id: newRecord.id,
+        date: newRecord.date,
+        category: newRecord.category,
+        amount: newRecord.amount,
+        description: newRecord.description || '',
+        paymentMethod: newRecord.payment_method || undefined,
+      };
+
+      const { records } = get();
+      const newRecords = [...records, localRecord];
+      set({
+        records: newRecords,
+        analysis: analyzeExpenseData(newRecords),
+      });
+    } catch (error) {
+      console.error('添加消费记录失败:', error);
+    }
   },
 
-  // 删除消费记录
-  removeExpenseRecord: (id) => {
-    const { records } = get();
-    const newRecords = records.filter(r => r.id !== id);
-    saveToStorage(STORAGE_KEY_RECORDS, newRecords);
-    set({
-      records: newRecords,
-      analysis: analyzeExpenseData(newRecords)
-    });
+  removeExpenseRecord: async (id: string) => {
+    try {
+      await deleteExpense(id);
+      const { records } = get();
+      const newRecords = records.filter((r) => r.id !== id);
+      set({
+        records: newRecords,
+        analysis: analyzeExpenseData(newRecords),
+      });
+    } catch (error) {
+      console.error('删除消费记录失败:', error);
+    }
   },
 
-  // 更新消费记录
-  updateExpenseRecord: (id, updates) => {
-    const { records } = get();
-    const newRecords = records.map(r =>
-      r.id === id ? { ...r, ...updates } : r
-    );
-    saveToStorage(STORAGE_KEY_RECORDS, newRecords);
-    set({
-      records: newRecords,
-      analysis: analyzeExpenseData(newRecords)
-    });
+  updateExpenseRecord: async (id: string, updates: Partial<ExpenseRecord>) => {
+    try {
+      await updateExpense(id, {
+        date: updates.date,
+        category: updates.category,
+        amount: updates.amount,
+        description: updates.description,
+        payment_method: updates.paymentMethod,
+      });
+
+      const { records } = get();
+      const newRecords = records.map((r) =>
+        r.id === id ? { ...r, ...updates } : r,
+      );
+      set({
+        records: newRecords,
+        analysis: analyzeExpenseData(newRecords),
+      });
+    } catch (error) {
+      console.error('更新消费记录失败:', error);
+    }
   },
 
-  // 重置所有数据为默认值
+  /**
+   * 重置所有数据为初始状态（登出时调用）
+   */
   resetData: () => {
-    saveToStorage(STORAGE_KEY_RECORDS, expenseRecords);
-    saveToStorage(STORAGE_KEY_CATEGORIES, [...DEFAULT_CATEGORIES]);
-    // 重置预算数据
-    const defaultBudget = 2000;
-    const emptyBudgetCategories: Record<string, number> = {};
-    saveToStorage(STORAGE_KEY_BUDGET_TOTAL, defaultBudget);
-    saveToStorage(STORAGE_KEY_BUDGET_CATEGORIES, emptyBudgetCategories);
-    // 重置存钱数据
-    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, DEFAULT_SAVINGS_GOALS);
-    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, DEFAULT_SAVINGS_RECORDS);
     set({
-      records: expenseRecords,
+      records: [],
       categories: [...DEFAULT_CATEGORIES],
-      analysis: analyzeExpenseData(expenseRecords),
+      analysis: analyzeExpenseData([]),
       selectedCategory: null,
-      budgetTotal: defaultBudget,
-      budgetCategories: emptyBudgetCategories,
-      savingsGoals: DEFAULT_SAVINGS_GOALS,
-      savingsRecords: DEFAULT_SAVINGS_RECORDS,
+      budgetTotal: 2000,
+      budgetCategories: {},
+      savingsGoals: [],
+      savingsRecords: [],
     });
   },
 }));
