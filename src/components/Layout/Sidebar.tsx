@@ -1,4 +1,4 @@
-import { BarChart3, Package, TrendingUp, X } from 'lucide-react';
+import { BarChart3, Package, TrendingUp, X, CalendarDays } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 // 侧边栏导航菜单项组件
@@ -82,6 +82,12 @@ export const Sidebar = ({
               to="/"
               icon={BarChart3}
               label="分析仪表盘"
+              onClick={handleNavClick}
+            />
+            <SidebarItem
+              to="/calendar"
+              icon={CalendarDays}
+              label="消费日历"
               onClick={handleNavClick}
             />
             <SidebarItem

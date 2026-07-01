@@ -4,6 +4,7 @@ import { Header } from './components/Layout/Header';
 import { Sidebar } from './components/Layout/Sidebar';
 import { Dashboard } from './pages/Dashboard';
 import { Products } from './pages/Products';
+import { Calendar } from './pages/Calendar';
 
 // 主应用布局组件 - 支持移动端响应式
 const AppLayout = ({ children }: { children: React.ReactNode }) => {
@@ -54,6 +55,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/products" element={<Products />} />
+          <Route path="/calendar" element={<Calendar />} />
         </Routes>
       </AppLayout>
     </Router>
