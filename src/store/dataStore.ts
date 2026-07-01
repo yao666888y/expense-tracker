@@ -7,6 +7,8 @@ const STORAGE_KEY_RECORDS = 'expense_records';
 const STORAGE_KEY_CATEGORIES = 'expense_categories';
 const STORAGE_KEY_BUDGET_TOTAL = 'expense_budget_total';
 const STORAGE_KEY_BUDGET_CATEGORIES = 'expense_budget_categories';
+const STORAGE_KEY_SAVINGS_GOALS = 'savings_goals';
+const STORAGE_KEY_SAVINGS_RECORDS = 'savings_records';
 
 // 从 localStorage 读取数据
 const loadFromStorage = <T>(key: string, defaultValue: T): T => {
@@ -38,6 +40,56 @@ const initialAnalysis = analyzeExpenseData(initialRecords);
 const initialBudgetTotal = loadFromStorage<number>(STORAGE_KEY_BUDGET_TOTAL, 2000);
 const initialBudgetCategories = loadFromStorage<Record<string, number>>(STORAGE_KEY_BUDGET_CATEGORIES, {});
 
+// 存钱目标类型
+export interface SavingsGoal {
+  id: string; // 唯一ID
+  name: string; // 目标名称，如"暑假旅游"
+  targetAmount: number; // 目标金额
+  icon: string; // 图标emoji
+  color: string; // 主题色
+  createdAt: string; // 创建日期
+}
+
+// 存钱记录类型
+export interface SavingsRecord {
+  id: string; // 唯一ID
+  date: string; // 存钱日期
+  amount: number; // 存入金额
+  goalId: string; // 关联的目标ID
+  note: string; // 备注
+}
+
+// 目标进度类型
+export interface GoalProgress {
+  saved: number; // 已存金额
+  target: number; // 目标金额
+  percent: number; // 完成百分比
+  remaining: number; // 还差多少
+  todaySaved: number; // 今天存了多少
+}
+
+// 默认存钱目标示例
+const DEFAULT_SAVINGS_GOALS: SavingsGoal[] = [
+  { id: 'goal_1', name: '暑假旅游', targetAmount: 3000, icon: '✈️', color: '#3b82f6', createdAt: '2024-06-01' },
+  { id: 'goal_2', name: '新耳机', targetAmount: 800, icon: '🎧', color: '#8b5cf6', createdAt: '2024-06-05' },
+  { id: 'goal_3', name: '生日礼物', targetAmount: 500, icon: '🎁', color: '#ec4899', createdAt: '2024-06-10' },
+];
+
+// 默认存钱记录示例
+const DEFAULT_SAVINGS_RECORDS: SavingsRecord[] = [
+  { id: 'sr_1', date: '2024-06-01', amount: 200, goalId: 'goal_1', note: '兼职收入' },
+  { id: 'sr_2', date: '2024-06-08', amount: 350, goalId: 'goal_1', note: '省下的生活费' },
+  { id: 'sr_3', date: '2024-06-15', amount: 150, goalId: 'goal_1', note: '红包' },
+  { id: 'sr_4', date: '2024-06-05', amount: 100, goalId: 'goal_2', note: '省下的外卖钱' },
+  { id: 'sr_5', date: '2024-06-12', amount: 200, goalId: 'goal_2', note: '兼职' },
+  { id: 'sr_6', date: '2024-06-10', amount: 150, goalId: 'goal_3', note: '零花钱' },
+  { id: 'sr_7', date: '2024-06-18', amount: 100, goalId: 'goal_3', note: '省下的奶茶钱' },
+];
+
+// 存钱数据初始化
+const initialSavingsGoals = loadFromStorage<SavingsGoal[]>(STORAGE_KEY_SAVINGS_GOALS, DEFAULT_SAVINGS_GOALS);
+const initialSavingsRecords = loadFromStorage<SavingsRecord[]>(STORAGE_KEY_SAVINGS_RECORDS, DEFAULT_SAVINGS_RECORDS);
+
 // 数据存储接口
 interface DataStore {
   analysis: AnalysisResult; // 分析结果
@@ -53,6 +105,16 @@ interface DataStore {
   setCategoryBudget: (category: string, amount: number) => void; // 设置某类型的预算
   removeCategoryBudget: (category: string) => void; // 删除某类型的预算
   getBudgetUsage: () => BudgetUsageResult; // 获取预算使用情况
+
+  // 存钱目标相关
+  savingsGoals: SavingsGoal[]; // 存钱目标列表
+  savingsRecords: SavingsRecord[]; // 存钱记录列表
+  addSavingsGoal: (goal: Omit<SavingsGoal, 'id' | 'createdAt'>) => void; // 添加存钱目标
+  removeSavingsGoal: (goalId: string) => void; // 删除存钱目标
+  updateSavingsGoal: (goalId: string, updates: Partial<SavingsGoal>) => void; // 更新目标
+  addSavingsRecord: (record: Omit<SavingsRecord, 'id'>) => void; // 添加存钱记录（今日存钱）
+  removeSavingsRecord: (recordId: string) => void; // 删除存钱记录
+  getGoalProgress: (goalId: string) => GoalProgress; // 获取某个目标的进度
 
   // 设置选中的消费类型
   setSelectedCategory: (category: string | null) => void;
@@ -105,6 +167,10 @@ export const useDataStore = create<DataStore>((set, get) => ({
   // 预算状态初始化
   budgetTotal: initialBudgetTotal,
   budgetCategories: initialBudgetCategories,
+
+  // 存钱目标状态初始化
+  savingsGoals: initialSavingsGoals,
+  savingsRecords: initialSavingsRecords,
 
   // 设置月度总预算
   setBudgetTotal: (amount) => {
@@ -159,6 +225,81 @@ export const useDataStore = create<DataStore>((set, get) => ({
       usagePercent,
       isOverBudget: totalSpent > budgetTotal,
       categoryUsage,
+    };
+  },
+
+  // 添加存钱目标
+  addSavingsGoal: (goal) => {
+    const { savingsGoals } = get();
+    const newGoal: SavingsGoal = {
+      ...goal,
+      id: `goal_${Date.now()}`,
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    const newGoals = [...savingsGoals, newGoal];
+    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
+    set({ savingsGoals: newGoals });
+  },
+
+  // 删除存钱目标（同时删除关联的存钱记录）
+  removeSavingsGoal: (goalId) => {
+    const { savingsGoals, savingsRecords } = get();
+    const newGoals = savingsGoals.filter((g) => g.id !== goalId);
+    const newRecords = savingsRecords.filter((r) => r.goalId !== goalId);
+    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
+    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
+    set({ savingsGoals: newGoals, savingsRecords: newRecords });
+  },
+
+  // 更新存钱目标
+  updateSavingsGoal: (goalId, updates) => {
+    const { savingsGoals } = get();
+    const newGoals = savingsGoals.map((g) =>
+      g.id === goalId ? { ...g, ...updates } : g,
+    );
+    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, newGoals);
+    set({ savingsGoals: newGoals });
+  },
+
+  // 添加存钱记录（存入一笔钱到某个目标）
+  addSavingsRecord: (record) => {
+    const { savingsRecords } = get();
+    const newRecord: SavingsRecord = {
+      ...record,
+      id: `sr_${Date.now()}`,
+    };
+    const newRecords = [...savingsRecords, newRecord];
+    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
+    set({ savingsRecords: newRecords });
+  },
+
+  // 删除存钱记录
+  removeSavingsRecord: (recordId) => {
+    const { savingsRecords } = get();
+    const newRecords = savingsRecords.filter((r) => r.id !== recordId);
+    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, newRecords);
+    set({ savingsRecords: newRecords });
+  },
+
+  // 获取某个目标的进度
+  getGoalProgress: (goalId) => {
+    const { savingsGoals, savingsRecords } = get();
+    const goal = savingsGoals.find((g) => g.id === goalId);
+    if (!goal) return { saved: 0, target: 0, percent: 0, remaining: 0, todaySaved: 0 };
+
+    const today = new Date().toISOString().split('T')[0];
+    const goalRecords = savingsRecords.filter((r) => r.goalId === goalId);
+    const saved = goalRecords.reduce((sum, r) => sum + r.amount, 0);
+    const todaySaved = goalRecords
+      .filter((r) => r.date === today)
+      .reduce((sum, r) => sum + r.amount, 0);
+
+    return {
+      saved,
+      target: goal.targetAmount,
+      percent: goal.targetAmount > 0 ? Math.min(Math.round((saved / goal.targetAmount) * 10000) / 100, 100) : 0,
+      remaining: Math.max(goal.targetAmount - saved, 0),
+      todaySaved,
     };
   },
 
@@ -241,6 +382,9 @@ export const useDataStore = create<DataStore>((set, get) => ({
     const emptyBudgetCategories: Record<string, number> = {};
     saveToStorage(STORAGE_KEY_BUDGET_TOTAL, defaultBudget);
     saveToStorage(STORAGE_KEY_BUDGET_CATEGORIES, emptyBudgetCategories);
+    // 重置存钱数据
+    saveToStorage(STORAGE_KEY_SAVINGS_GOALS, DEFAULT_SAVINGS_GOALS);
+    saveToStorage(STORAGE_KEY_SAVINGS_RECORDS, DEFAULT_SAVINGS_RECORDS);
     set({
       records: expenseRecords,
       categories: [...DEFAULT_CATEGORIES],
@@ -248,6 +392,8 @@ export const useDataStore = create<DataStore>((set, get) => ({
       selectedCategory: null,
       budgetTotal: defaultBudget,
       budgetCategories: emptyBudgetCategories,
+      savingsGoals: DEFAULT_SAVINGS_GOALS,
+      savingsRecords: DEFAULT_SAVINGS_RECORDS,
     });
   },
 }));
