@@ -1,0 +1,62 @@
+{
+  "project_name": "双智能体协作项目 - 数据分析报告生成器",
+  "project_description": "基于MCP和Skill的双智能体协作系统，实现数据读取、分析和可视化报告生成",
+  "rules": {
+    "rule_1": "智能体A必须能独立完成一个可运行的项目（非伪代码）",
+    "rule_2": "智能体B不能直接执行任务，只能输出建议任务清单+匹配理由",
+    "rule_3": "两个智能体之间必须有明确的协作触发机制（如：A完成后自动调用B）",
+    "rule_4": "必须建立全局规则或项目规则",
+    "rule_5": "必须使用至少1个MCP连接外部工具/数据源",
+    "rule_6": "必须使用至少1个Skill供智能体调用",
+    "rule_7": "最终成果必须可复现，截图需包含明确信息"
+  },
+  "agent_roles": {
+    "agent_a": {
+      "name": "数据分析师智能体",
+      "role": "负责独立完成数据读取、分析和基础可视化报告生成",
+      "tools": [
+        "Excel MCP"
+      ],
+      "output": "数据分析报告"
+    },
+    "agent_b": {
+      "name": "协作推荐智能体",
+      "role": "为智能体A推荐可搭配完成的协作任务，并给出匹配理由",
+      "tools": [
+        "web-artisan Skill"
+      ],
+      "output": "协作建议清单"
+    }
+  },
+  "trigger_mechanism": {
+    "type": "自动触发",
+    "condition": "智能体A完成数据读取和初步分析后",
+    "action": "自动调用智能体B获取协作建议",
+    "data_flow": "agent_a_output -> agent_b_input -> agent_b_suggestions -> agent_a_implementation"
+  },
+  "mcp_usage": [
+    {
+      "name": "mcp_Excel",
+      "description": "用于读取Excel数据源、创建表格、格式化数据",
+      "tools": [
+        "excel_read_sheet",
+        "excel_create_table",
+        "excel_write_to_sheet"
+      ]
+    }
+  ],
+  "skill_usage": [
+    {
+      "name": "web-artisan",
+      "description": "用于创建可视化的数据分析报告网页",
+      "purpose": "将分析结果以Web可视化方式呈现",
+      "level": "全局"
+    },
+    {
+      "name": "data-dashboard-builder",
+      "description": "专门用于构建数据可视化仪表盘的项目级技能",
+      "purpose": "从数据读取、统计分析到图表组件生成和仪表盘集成的完整流程",
+      "level": "项目"
+    }
+  ]
+}
