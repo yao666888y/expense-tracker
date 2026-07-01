@@ -4,14 +4,191 @@
 
 /* 进度条光泽扫过动画 */
 @keyframes shimmer {
-  0% { transform: translateX(-100%); }
-  100% { transform: translateX(100%); }
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
 }
 
 /* 存钱罐弹跳动画（更快节奏） */
 @keyframes bounce-fast {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+/* ========== 液态玻璃流动背景动画 ========== */
+@keyframes liquid-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  25% {
+    background-position: 50% 0%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  75% {
+    background-position: 50% 100%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes liquid-float-1 {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  25% {
+    transform: translate(3%, -2%) scale(1.02);
+  }
+
+  50% {
+    transform: translate(-2%, 3%) scale(0.98);
+  }
+
+  75% {
+    transform: translate(-3%, -1%) scale(1.01);
+  }
+}
+
+@keyframes liquid-float-2 {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  33% {
+    transform: translate(-4%, 3%) scale(0.97);
+  }
+
+  66% {
+    transform: translate(3%, -3%) scale(1.03);
+  }
+}
+
+@keyframes liquid-float-3 {
+
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+
+  50% {
+    transform: translate(2%, 4%) scale(1.01) rotate(1deg);
+  }
+}
+
+/* ========== 液态玻璃工具类（Tailwind 组件层） ========== */
+@layer components {
+
+  /* 基础液态玻璃卡片 */
+  .glass-card {
+    background-color: rgb(255 255 255 / 0.2);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(255 255 255 / 0.3);
+    border-radius: 1.25rem;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  }
+
+  /* 较浅的玻璃卡片 */
+  .glass-card-light {
+    background-color: rgb(255 255 255 / 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 16px rgba(31, 38, 135, 0.1);
+  }
+
+  /* 较深的玻璃卡片 */
+  .glass-card-heavy {
+    background-color: rgb(255 255 255 / 0.3);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgb(255 255 255 / 0.4);
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 48px rgba(31, 38, 135, 0.2);
+  }
+
+  /* 深色玻璃面板（用于侧边栏等深色区域） */
+  .glass-dark {
+    background-color: rgb(255 255 255 / 0.05);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 1.25rem;
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  }
+
+  /* 玻璃按钮 */
+  .glass-btn {
+    background-color: rgb(255 255 255 / 0.2);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgb(255 255 255 / 0.3);
+    border-radius: 1.25rem;
+    box-shadow: 0 4px 16px rgba(31, 38, 135, 0.1);
+    transition: all 0.3s;
+  }
+
+  .glass-btn:hover {
+    background-color: rgb(255 255 255 / 0.3);
+    border-color: rgb(255 255 255 / 0.4);
+    box-shadow: 0 8px 32px rgba(31, 38, 135, 0.15);
+  }
+
+  .glass-btn:active {
+    background-color: rgb(255 255 255 / 0.1);
+    box-shadow: 0 4px 16px rgba(31, 38, 135, 0.1);
+    transform: scale(0.97);
+  }
+
+  /* 玻璃输入框 */
+  .glass-input {
+    background-color: rgb(255 255 255 / 0.15);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgb(255 255 255 / 0.25);
+    border-radius: 0.75rem;
+    color: white;
+    transition: all 0.3s;
+  }
+
+  .glass-input::placeholder {
+    color: rgb(255 255 255 / 0.5);
+  }
+
+  .glass-input:focus {
+    outline: none;
+    ring: 2px solid rgb(255 255 255 / 0.4);
+    border-color: rgb(255 255 255 / 0.4);
+  }
+
+  /* 玻璃标签 */
+  .glass-tag {
+    background-color: rgb(255 255 255 / 0.15);
+    backdrop-filter: blur(6px);
+    border: 1px solid rgb(255 255 255 / 0.2);
+    border-radius: 9999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: all 0.3s;
+  }
 }
 
 :root {
@@ -23,4 +200,88 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========== 液态流动背景层（body） ========== */
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+/* 全局液态玻璃背景 — 多层渐变叠加流动动画 */
+.liquid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  /* 多层渐变叠加，模拟液态玻璃质感 */
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.35) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(147, 51, 234, 0.3) 0%, transparent 50%),
+    radial-gradient(ellipse at 40% 80%, rgba(236, 72, 153, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(6, 182, 212, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 10% 30%, rgba(34, 197, 94, 0.2) 0%, transparent 40%),
+    linear-gradient(135deg, #0f172a 0%, #1e1b4b 25%, #1e293b 50%, #0f172a 75%, #172554 100%);
+  background-size: 200% 200%;
+  animation: liquid-flow 20s ease-in-out infinite;
+}
+
+/* 流动光斑叠加层 */
+.liquid-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 30% 40%, rgba(99, 102, 241, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 70% 70%, rgba(168, 85, 247, 0.15) 0%, transparent 35%),
+    radial-gradient(circle at 50% 20%, rgba(34, 211, 238, 0.12) 0%, transparent 30%);
+  animation: liquid-float-1 12s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.liquid-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 70% 30%, rgba(244, 114, 182, 0.12) 0%, transparent 35%),
+    radial-gradient(circle at 20% 70%, rgba(52, 211, 153, 0.1) 0%, transparent 30%);
+  animation: liquid-float-2 15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* 液态波纹点缀 */
+.liquid-orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.liquid-orb-1 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.6), transparent);
+  top: 10%;
+  left: 5%;
+  animation: liquid-float-2 18s ease-in-out infinite;
+}
+
+.liquid-orb-2 {
+  width: 350px;
+  height: 350px;
+  background: radial-gradient(circle, rgba(147, 51, 234, 0.5), transparent);
+  bottom: 15%;
+  right: 10%;
+  animation: liquid-float-1 14s ease-in-out infinite;
+}
+
+.liquid-orb-3 {
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(236, 72, 153, 0.4), transparent);
+  top: 50%;
+  left: 50%;
+  animation: liquid-float-3 16s ease-in-out infinite;
 }

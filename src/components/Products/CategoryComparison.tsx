@@ -9,62 +9,60 @@ export const CategoryComparison = () => {
     .sort(([, a], [, b]) => b.amount - a.amount);
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-      <div className="p-6 border-b border-gray-200">
-        <h3 className="text-lg font-bold text-gray-800">消费类型对比分析</h3>
-        <p className="text-sm text-gray-500">各类型消费金额详细对比</p>
+    <div className="glass-card-heavy overflow-hidden">
+      <div className="p-6 border-b border-white/10">
+        <h3 className="text-lg font-bold text-white">消费类型对比分析</h3>
+        <p className="text-sm text-white/50">各类型消费金额详细对比</p>
       </div>
 
       <div className="overflow-x-auto">
         <table className="w-full">
           <thead>
-            <tr className="bg-gray-50">
-              <th className="px-6 py-4 text-left text-sm font-semibold text-gray-700">消费类型</th>
-              <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">总金额</th>
-              <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">消费次数</th>
-              <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">平均每次</th>
-              <th className="px-6 py-4 text-right text-sm font-semibold text-gray-700">占比</th>
-              <th className="px-6 py-4 text-center text-sm font-semibold text-gray-700">趋势</th>
+            <tr className="bg-white/5">
+              <th className="px-6 py-4 text-left text-sm font-semibold text-white/60">消费类型</th>
+              <th className="px-6 py-4 text-right text-sm font-semibold text-white/60">总金额</th>
+              <th className="px-6 py-4 text-right text-sm font-semibold text-white/60">消费次数</th>
+              <th className="px-6 py-4 text-right text-sm font-semibold text-white/60">平均每次</th>
+              <th className="px-6 py-4 text-right text-sm font-semibold text-white/60">占比</th>
+              <th className="px-6 py-4 text-center text-sm font-semibold text-white/60">趋势</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-white/5">
             {sortedCategories.map(([category, stats]) => {
               const percentage = formatPercent(stats.amount, summary.total_expense);
               const isTop = stats.amount === Math.max(...Object.values(category_analysis).map(c => c.amount));
               
               return (
-                <tr key={category} className="hover:bg-gray-50">
+                <tr key={category} className="hover:bg-white/5">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <span className={`w-2 h-2 rounded-full ${isTop ? 'bg-blue-500' : 'bg-gray-300'}`}></span>
-                      <span className={`font-medium ${isTop ? 'text-blue-700' : 'text-gray-800'}`}>
+                      <span className={`w-2 h-2 rounded-full ${isTop ? 'bg-blue-400' : 'bg-white/20'}`}></span>
+                      <span className={`font-medium ${isTop ? 'text-blue-300' : 'text-white/80'}`}>
                         {category}
                       </span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-right font-semibold text-gray-900">
+                  <td className="px-6 py-4 text-right font-semibold text-white">
                     {formatCurrency(stats.amount)}
                   </td>
-                  <td className="px-6 py-4 text-right text-gray-600">
+                  <td className="px-6 py-4 text-right text-white/50">
                     {stats.count} 次
                   </td>
-                  <td className="px-6 py-4 text-right text-gray-600">
+                  <td className="px-6 py-4 text-right text-white/50">
                     {formatCurrency(stats.avgAmount)}
                   </td>
                   <td className="px-6 py-4 text-right">
                     <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${
-                      parseFloat(percentage) > 20 ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'
+                      parseFloat(percentage) > 20 ? 'bg-blue-500/25 text-blue-300 border border-blue-400/25' : 'bg-white/10 text-white/60 border border-white/15'
                     }`}>
                       {percentage}
                     </span>
                   </td>
                   <td className="px-6 py-4 text-center">
                     {isTop ? (
-                      <span className="inline-flex items-center text-emerald-600 text-sm font-medium">
-                        最高 ↑
-                      </span>
+                      <span className="inline-flex items-center text-green-300 text-sm font-medium">最高 ↑</span>
                     ) : (
-                      <span className="text-gray-400">—</span>
+                      <span className="text-white/20">—</span>
                     )}
                   </td>
                 </tr>
@@ -74,12 +72,12 @@ export const CategoryComparison = () => {
         </table>
       </div>
 
-      <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+      <div className="px-6 py-4 bg-white/5 border-t border-white/10">
         <div className="flex items-center justify-between">
-          <div className="text-sm text-gray-600">
+          <div className="text-sm text-white/50">
             <span className="font-medium">总计:</span> {sortedCategories.length} 种消费类型
           </div>
-          <div className="text-sm font-semibold text-gray-900">
+          <div className="text-sm font-semibold text-white">
             总支出: {formatCurrency(summary.total_expense)}
           </div>
         </div>

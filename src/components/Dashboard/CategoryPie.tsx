@@ -1,11 +1,10 @@
-// 消费类型占比饼图组件
+// 消费类型占比饼图组件 - 液态玻璃风格
 import { useEffect, useRef } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { useDataStore } from '../../store/dataStore';
 import { getCategoryExpense } from '../../data/expenseData';
 import { formatCurrency } from '../../utils/formatters';
 
-// 注册 Chart.js 组件
 Chart.register(...registerables);
 
 export const CategoryPie = () => {
@@ -16,30 +15,26 @@ export const CategoryPie = () => {
   useEffect(() => {
     if (!chartRef.current) return;
 
-    // 销毁旧的图表实例
     if (chartInstance.current) {
       chartInstance.current.destroy();
     }
 
-    // 获取各类型消费数据
     const categoryData = getCategoryExpense(records);
     const categories = Object.keys(categoryData);
     const amounts = Object.values(categoryData);
     
-    // 创建新的图表
     const ctx = chartRef.current.getContext('2d');
     if (!ctx) return;
 
-    // 定义颜色数组
     const colors = [
-      'rgb(255, 99, 132)',
-      'rgb(54, 162, 235)',
-      'rgb(255, 205, 86)',
-      'rgb(75, 192, 192)',
-      'rgb(153, 102, 255)',
-      'rgb(255, 159, 64)',
-      'rgb(199, 199, 199)',
-      'rgb(83, 102, 255)',
+      'rgba(255, 99, 132, 0.85)',
+      'rgba(54, 162, 235, 0.85)',
+      'rgba(255, 205, 86, 0.85)',
+      'rgba(75, 192, 192, 0.85)',
+      'rgba(153, 102, 255, 0.85)',
+      'rgba(255, 159, 64, 0.85)',
+      'rgba(199, 199, 199, 0.85)',
+      'rgba(83, 102, 255, 0.85)',
     ];
 
     chartInstance.current = new Chart(ctx, {
@@ -50,27 +45,27 @@ export const CategoryPie = () => {
           data: amounts,
           backgroundColor: colors.slice(0, categories.length),
           borderWidth: 2,
-          borderColor: '#fff',
+          borderColor: 'rgba(255, 255, 255, 0.2)',
         }],
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        color: 'rgba(255, 255, 255, 0.7)',
         plugins: {
           legend: {
             position: 'right',
             labels: {
               padding: 20,
               usePointStyle: true,
+              color: 'rgba(255, 255, 255, 0.7)',
             },
           },
           title: {
             display: true,
             text: '消费类型占比',
-            font: {
-              size: 16,
-              weight: 'bold',
-            },
+            font: { size: 16, weight: 'bold' },
+            color: 'rgba(255, 255, 255, 0.9)',
           },
           tooltip: {
             callbacks: {
@@ -85,7 +80,6 @@ export const CategoryPie = () => {
       },
     });
 
-    // 清理函数
     return () => {
       if (chartInstance.current) {
         chartInstance.current.destroy();
@@ -94,8 +88,8 @@ export const CategoryPie = () => {
   }, [records]);
 
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
-      <h3 className="text-lg font-bold text-gray-800 mb-4">🏷️ 消费类型占比</h3>
+    <div className="glass-card-heavy p-6">
+      <h3 className="text-lg font-bold text-white mb-4">🏷️ 消费类型占比</h3>
       <div style={{ height: '300px' }}>
         <canvas ref={chartRef}></canvas>
       </div>
